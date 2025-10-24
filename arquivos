@@ -1,0 +1,153 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define ARQ "dados.bin"
+#define TEMP "temp.bin"
+
+void inserirNumero() {
+    FILE *f = fopen(ARQ, "ab");
+    int num;
+    printf("Digite o numero para inserir: ");
+    scanf("%d", &num);
+    fwrite(&num, sizeof(int), 1, f);
+    fclose(f);
+}
+
+void listarNumeros() {
+    FILE *f = fopen(ARQ, "rb");
+    int num;
+
+    if(!f) {
+        printf("Arquivo vazio ou inexistente.\n");
+        return;
+    }
+
+    printf("Numeros no arquivo:\n");
+    while(fread(&num, sizeof(int), 1, f)) {
+        printf("%d ", num);
+    }
+    printf("\n");
+    fclose(f);
+}
+
+void buscarNumero() {
+    FILE *f = fopen(ARQ, "rb");
+    int num, buscado, achou = 0;
+
+    if(!f) {
+        printf("Arquivo nao encontrado.\n");
+        return;
+    }
+
+    printf("Digite o numero que deseja buscar: ");
+    scanf("%d", &buscado);
+
+    while(fread(&num, sizeof(int), 1, f)) {
+        if(num == buscado) {
+            achou = 1;
+            break;
+        }
+    }
+
+    if(achou)
+        printf("O numero %d esta salvo no arquivo.\n", buscado);
+    else
+        printf("O numero %d nao foi encontrado no arquivo.\n", buscado);
+
+    fclose(f);
+}
+
+void substituirNumero() {
+    FILE *f = fopen(ARQ, "rb+");
+    int num, velho, novo;
+    int achou = 0;
+
+    if(!f) {
+        printf("Arquivo nao encontrado.\n");
+        return;
+    }
+
+    printf("Digite o numero que deseja substituir: ");
+    scanf("%d", &velho);
+    printf("Digite o novo numero: ");
+    scanf("%d", &novo);
+
+    while(fread(&num, sizeof(int), 1, f)) {
+        if(num == velho) {
+            fseek(f, -sizeof(int), SEEK_CUR);
+            fwrite(&novo, sizeof(int), 1, f);
+            achou = 1;
+            break;
+        }
+    }
+
+    if(achou)
+        printf("Numero substituido com sucesso.\n");
+    else
+        printf("Numero nao encontrado.\n");
+
+    fclose(f);
+}
+
+void excluirNumero() {
+    FILE *f = fopen(ARQ, "rb");
+    FILE *ft = fopen(TEMP, "wb");
+    int num, deletar;
+    int achou = 0;
+
+    if(!f) {
+        printf("Arquivo nao encontrado.\n");
+        return;
+    }
+
+    printf("Digite o numero que deseja excluir: ");
+    scanf("%d", &deletar);
+
+    while(fread(&num, sizeof(int), 1, f)) {
+        if(num != deletar)
+            fwrite(&num, sizeof(int), 1, ft);
+        else
+            achou = 1;
+    }
+
+    fclose(f);
+    fclose(ft);
+
+    if(achou) {
+        remove(ARQ);
+        rename(TEMP, ARQ);
+        printf("Numero excluido com sucesso.\n");
+    } else {
+        remove(TEMP);
+        printf("Numero nao encontrado.\n");
+    }
+}
+
+int main() {
+    int op;
+
+    do {
+        printf("\n===== MENU =====\n");
+        printf("1 - Inserir numero\n");
+        printf("2 - Listar numeros\n");
+        printf("3 - Buscar numero\n");
+        printf("4 - Substituir numero\n");
+        printf("5 - Excluir numero\n");
+        printf("0 - Sair\n");
+        printf("Escolha: ");
+        scanf("%d", &op);
+
+        switch(op) {
+            case 1: inserirNumero(); break;
+            case 2: listarNumeros(); break;
+            case 3: buscarNumero(); break;
+            case 4: substituirNumero(); break;
+            case 5: excluirNumero(); break;
+            case 0: printf("Encerrando...\n"); break;
+            default: printf("Opcao invalida.\n");
+        }
+
+    } while(op != 0);
+
+    return 0;
+}
